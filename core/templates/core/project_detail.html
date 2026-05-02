@@ -1,0 +1,396 @@
+{% extends 'core/base.html' %}
+{% load custom_filters %}
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.project-hero { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; margin-bottom: 24px; position: relative; overflow: hidden; }
+.project-hero::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--accent3), var(--accent), var(--accent2)); }
+.hero-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.hero-icon { width: 54px; height: 54px; border-radius: 14px; background: linear-gradient(135deg, var(--accent3), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; }
+.hero-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.5rem; margin-bottom: 4px; }
+.hero-desc { font-size: 0.88rem; color: var(--text2); }
+.hstat-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.5rem; }
+.hstat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; min-height: 500px; }
+.kanban-col { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.kanban-header { padding: 14px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.kanban-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.kanban-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem; }
+.kanban-count { margin-left: auto; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
+.kanban-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 520px; }
+.task-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.18s; user-select: none; }
+.task-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+.task-card.dragging { opacity: 0.5; transform: rotate(2deg); }
+.tc-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 8px; line-height: 1.4; }
+.tc-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tc-tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 6px; background: var(--border); color: var(--text2); }
+.tc-footer { display: flex; align-items: center; justify-content: space-between; }
+.tc-assignee { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, var(--accent3), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 700; color: white; }
+.tc-due { font-size: 0.72rem; color: var(--muted); }
+.tc-due.overdue { color: var(--error); }
+.tc-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+.task-card:hover .tc-actions { opacity: 1; }
+.tc-btn { background: var(--border); border: none; color: var(--muted); width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+.add-task-btn { width: 100%; padding: 10px; background: transparent; border: 1px dashed var(--border2); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; cursor: pointer; transition: all 0.18s; margin-top: 4px; }
+.add-task-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.tab-bar { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; width: fit-content; }
+.tab-btn { padding: 8px 18px; border-radius: 8px; border: none; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.18s; }
+.tab-btn.active { background: var(--accent); color: #0a0a0f; }
+.member-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; transition: background 0.15s; }
+.member-row:hover { background: rgba(255,255,255,0.03); }
+.member-row + .member-row { border-top: 1px solid var(--border); }
+.drag-over { background: rgba(168,255,62,0.05); border-style: dashed; border-color: var(--accent); }
+.section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+</style>
+{% endblock %}
+
+{% block topbar_title %}
+<span style="color:var(--muted);font-weight:400;cursor:pointer" onclick="window.location='{% url 'projects' %}'">Projects</span>
+<span style="color:var(--muted);margin:0 6px">/</span>
+{{ project.name }}
+{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'projects' %}" class="btn btn-ghost btn-sm">⚙️ Settings</a>
+<button class="btn btn-primary btn-sm" onclick="openModal('newTaskModal')">+ Add Task</button>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<div class="project-hero fade-up">
+  <div class="hero-top">
+    <div class="hero-icon">{{ project.emoji|default:"🗂" }}</div>
+    <div style="flex:1">
+      <div class="hero-name">{{ project.name }}</div>
+      <div class="hero-desc">{{ project.description }}</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+      {% if project.due_date %}<span style="font-size:0.8rem;color:var(--muted)">Due {{ project.due_date|date:"M d, Y" }}</span>{% endif %}
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:20px">
+    <div style="display:flex;gap:20px">
+      <div><div class="hstat-val" style="color:var(--accent3)">{{ total_tasks }}</div><div class="hstat-label">Total</div></div>
+      <div><div class="hstat-val" style="color:var(--accent4)">{{ todo_count }}</div><div class="hstat-label">Todo</div></div>
+      <div><div class="hstat-val" style="color:var(--accent2)">{{ doing_count }}</div><div class="hstat-label">Doing</div></div>
+      <div><div class="hstat-val" style="color:var(--accent)">{{ done_count }}</div><div class="hstat-label">Done</div></div>
+    </div>
+    <div style="flex:1">
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:6px">
+        <span>Overall progress</span><span style="color:var(--accent);font-weight:700">{{ project.progress }}%</span>
+      </div>
+      <div class="progress-bar" style="height:10px"><div class="progress-fill purple" style="width:{{ project.progress }}%"></div></div>
+    </div>
+    <div style="display:flex">
+      {% for member in project.members.all|slice:":4" %}
+      <div class="avatar sm" style="margin-left:{% if not forloop.first %}-6px{% else %}0{% endif %}">{{ member.first_name|first|upper }}{{ member.last_name|first|upper }}</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tab-bar fade-up">
+  <button class="tab-btn active" onclick="showTab(this,'kanban')">🗃 Kanban</button>
+  <button class="tab-btn" onclick="showTab(this,'members')">👥 Members</button>
+  <button class="tab-btn" onclick="showTab(this,'overview')">📊 Overview</button>
+</div>
+
+<!-- KANBAN VIEW -->
+<div id="kanban-view" class="fade-up-2">
+  <div class="kanban" id="kanban-board">
+    {% for col_status, col_label, dot_color, count_style in columns %}
+    <div class="kanban-col" data-col="{{ col_status }}" ondragover="dragOver(event)" ondrop="drop(event,this,'{{ col_status }}')">
+      <div class="kanban-header">
+        <div class="kanban-dot" style="background:{{ dot_color }}"></div>
+        <div class="kanban-title">{{ col_label }}</div>
+        <div class="kanban-count" style="{{ count_style }}">
+          {{ tasks_by_status|get_item:col_status|length }}
+        </div>
+      </div>
+      <div class="kanban-body">
+        {% for task in tasks_by_status|get_item:col_status %}
+        <div class="task-card" draggable="true" data-task-id="{{ task.pk }}" ondragstart="dragStart(event)" onclick="openTaskModal({{ task.pk }}, '{{ task.name|escapejs }}', '{{ task.status }}', '{{ task.priority }}', '{{ task.due_date|date:'Y-m-d' }}', '{{ task.description|escapejs }}')">
+          <div class="tc-title">{{ task.name }}</div>
+          <div class="tc-meta">
+            {% if task.tags %}<span class="tc-tag">{{ task.tags }}</span>{% endif %}
+            <span class="priority priority-{{ task.priority }}" style="font-size:0.7rem">{{ task.get_priority_display }}</span>
+          </div>
+          {% if task.status == 'doing' %}
+          <div style="margin-bottom:8px">
+            <div class="progress-bar" style="height:4px"><div class="progress-fill pink" style="width:{{ task.progress|default:0 }}%"></div></div>
+            <div style="font-size:0.68rem;color:var(--muted);margin-top:3px">{{ task.progress|default:0 }}% done</div>
+          </div>
+          {% endif %}
+          <div class="tc-footer">
+            <div class="tc-assignee">{{ task.assignee.first_name|first|upper }}{{ task.assignee.last_name|first|upper }}</div>
+            <div class="tc-due {% if task.is_overdue %}overdue{% endif %}">
+              {% if task.due_date %}{{ task.due_date|date:"M d" }}{% if task.is_overdue %} 🚨{% endif %}{% endif %}
+            </div>
+            <div class="tc-actions">
+              <form method="POST" action="{% url 'delete_task' task.pk %}" style="display:inline" onsubmit="return confirm('Delete this task?')">
+                {% csrf_token %}
+                <button type="submit" class="tc-btn" title="Delete">🗑</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+        <button class="add-task-btn" onclick="openModal('newTaskModal')">+ Add task</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- MEMBERS VIEW -->
+<div id="members-view" style="display:none">
+  <div class="card fade-up">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="section-title">Team Members ({{ project.members.count }})</div>
+      <button class="btn btn-primary btn-sm" onclick="openModal('inviteModal')">+ Invite</button>
+    </div>
+    {% for member in project.members.all %}
+    <div class="member-row">
+      <div class="avatar">{{ member.first_name|first|upper }}{{ member.last_name|first|upper }}</div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:0.9rem">{{ member.get_full_name|default:member.username }} {% if member == request.user %}<span style="color:var(--muted);font-size:0.75rem">(you)</span>{% endif %}</div>
+        <div style="font-size:0.78rem;color:var(--muted)">{{ member.email }}</div>
+      </div>
+      <span class="badge badge-{% if member.profile.role == 'admin' %}admin{% else %}member{% endif %}">{{ member.profile.get_role_display|default:"Member" }}</span>
+      {% if member != request.user %}
+      <form method="POST" action="{% url 'remove_member' project.pk member.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-sm" style="margin-left:8px">Remove</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- OVERVIEW VIEW -->
+<div id="overview-view" style="display:none">
+  <div class="grid-2 fade-up">
+    <div class="card">
+      <div class="section-title" style="margin-bottom:16px">Task Breakdown</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px"><span>To Do</span><span style="color:var(--muted)">{{ todo_count }} tasks</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:{% widthratio todo_count total_tasks 100 %}%;background:var(--muted)"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px"><span>In Progress</span><span style="color:var(--accent4)">{{ doing_count }} tasks</span></div>
+          <div class="progress-bar"><div class="progress-fill yellow" style="width:{% widthratio doing_count total_tasks 100 %}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px"><span>Done</span><span style="color:var(--accent)">{{ done_count }} tasks</span></div>
+          <div class="progress-bar"><div class="progress-fill green" style="width:{% widthratio done_count total_tasks 100 %}%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:16px">Priority Split</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px"><span class="priority priority-high">High Priority</span><span>{{ high_count }} tasks</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:{% widthratio high_count total_tasks 100 %}%;background:var(--error)"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px"><span class="priority priority-medium">Medium Priority</span><span>{{ medium_count }} tasks</span></div>
+          <div class="progress-bar"><div class="progress-fill yellow" style="width:{% widthratio medium_count total_tasks 100 %}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:6px"><span class="priority priority-low">Low Priority</span><span>{{ low_count }} tasks</span></div>
+          <div class="progress-bar"><div class="progress-fill green" style="width:{% widthratio low_count total_tasks 100 %}%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- TASK DETAIL MODAL -->
+<div class="modal-overlay" id="taskDetailModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTaskTitle">Task Details</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="modal-close" onclick="closeModal('taskDetailModal')">✕</button>
+      </div>
+    </div>
+    <form method="POST" action="{% url 'update_task' 0 %}" id="taskEditForm">
+      {% csrf_token %}
+      <input type="hidden" name="task_id" id="editTaskId">
+      <div class="form-group">
+        <label class="form-label">Task Name</label>
+        <input class="form-input" name="name" id="editTaskName">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" name="status" id="editTaskStatus">
+            <option value="todo">To Do</option>
+            <option value="doing">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select class="form-select" name="priority" id="editTaskPriority">
+            <option value="high">🔴 High</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input class="form-input" type="date" name="due_date" id="editTaskDue">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-textarea" name="description" id="editTaskDesc" placeholder="add context..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('taskDetailModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes ✨</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- NEW TASK MODAL -->
+<div class="modal-overlay" id="newTaskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✨ Add Task</div>
+      <button class="modal-close" onclick="closeModal('newTaskModal')">✕</button>
+    </div>
+    <form method="POST" action="{% url 'create_task' %}">
+      {% csrf_token %}
+      <input type="hidden" name="project" value="{{ project.pk }}">
+      <input type="hidden" name="next" value="{% url 'project_detail' project.pk %}">
+      <div class="form-group">
+        <label class="form-label">Task Name</label>
+        <input class="form-input" name="name" placeholder="what's the task?" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" name="status">
+            <option value="todo">To Do</option>
+            <option value="doing">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select class="form-select" name="priority">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Assignee</label>
+          <select class="form-select" name="assignee">
+            {% for member in project.members.all %}
+            <option value="{{ member.pk }}">{{ member.get_full_name|default:member.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input class="form-input" type="date" name="due_date">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('newTaskModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Task ✨</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- INVITE MODAL -->
+<div class="modal-overlay" id="inviteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👤 Invite Member</div>
+      <button class="modal-close" onclick="closeModal('inviteModal')">✕</button>
+    </div>
+    <form method="POST" action="{% url 'invite_member' project.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Username or Email</label>
+        <input class="form-input" name="identifier" placeholder="username or email" required>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('inviteModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add to Project 📨</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let dragCard = null;
+  function dragStart(e) { dragCard = e.target.closest('.task-card'); dragCard.classList.add('dragging'); }
+  function dragOver(e) { e.preventDefault(); e.currentTarget.closest('.kanban-col').classList.add('drag-over'); }
+  function drop(e, col, newStatus) {
+    e.preventDefault();
+    col.classList.remove('drag-over');
+    if (dragCard) {
+      const body = col.querySelector('.kanban-body');
+      const addBtn = body.querySelector('.add-task-btn');
+      body.insertBefore(dragCard, addBtn);
+      dragCard.classList.remove('dragging');
+      const taskId = dragCard.dataset.taskId;
+      // AJAX update status
+      fetch(`/tasks/${taskId}/move/`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify({status: newStatus})
+      });
+      updateCounts();
+      showToast('Task moved 🔀', 'success');
+      dragCard = null;
+    }
+  }
+  document.addEventListener('dragend', () => {
+    document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+  });
+  function updateCounts() {
+    document.querySelectorAll('.kanban-col').forEach(col => {
+      const count = col.querySelectorAll('.task-card').length;
+      col.querySelector('.kanban-count').textContent = count;
+    });
+  }
+  function showTab(btn, tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('kanban-view').style.display = tab==='kanban' ? '' : 'none';
+    document.getElementById('members-view').style.display = tab==='members' ? '' : 'none';
+    document.getElementById('overview-view').style.display = tab==='overview' ? '' : 'none';
+  }
+  function openTaskModal(id, name, status, priority, due, desc) {
+    document.getElementById('editTaskId').value = id;
+    document.getElementById('editTaskName').value = name;
+    document.getElementById('editTaskStatus').value = status;
+    document.getElementById('editTaskPriority').value = priority;
+    document.getElementById('editTaskDue').value = due;
+    document.getElementById('editTaskDesc').value = desc;
+    document.getElementById('modalTaskTitle').textContent = name;
+    document.getElementById('taskEditForm').action = `/tasks/${id}/update/`;
+    openModal('taskDetailModal');
+  }
+</script>
+{% endblock %}

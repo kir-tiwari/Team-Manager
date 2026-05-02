@@ -1,0 +1,154 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}projects{% endblock %}
+
+{% block extra_css %}
+<style>
+.project-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+.project-card:hover { border-color: var(--border2); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+.project-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 18px 18px 0 0; }
+.project-card.c1::before { background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+.project-card.c2::before { background: linear-gradient(90deg, var(--accent2), var(--accent4)); }
+.project-card.c3::before { background: linear-gradient(90deg, var(--accent), var(--accent3)); }
+.project-card.c4::before { background: linear-gradient(90deg, var(--accent4), var(--accent2)); }
+.project-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.project-icon { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+.project-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 3px; }
+.project-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+.project-stats { display: flex; gap: 16px; margin-bottom: 14px; }
+.pstat { text-align: center; }
+.pstat-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.2rem; }
+.pstat-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.member-stack { display: flex; }
+.member-avatar { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--card); background: linear-gradient(135deg, var(--accent3), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; color: white; margin-left: -6px; }
+.member-avatar:first-child { margin-left: 0; }
+.more-members { width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--card); background: var(--border); font-size: 0.65rem; color: var(--muted); display: flex; align-items: center; justify-content: center; margin-left: -6px; }
+.filter-bar { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.filter-pill { padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.18s; color: var(--muted); background: transparent; }
+.filter-pill:hover { border-color: var(--border2); color: var(--text); }
+.filter-pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.new-project-card { background: transparent; border: 2px dashed var(--border2); border-radius: 18px; padding: 22px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; gap: 10px; }
+.new-project-card:hover { border-color: var(--accent); background: var(--accent-dim); }
+.new-project-card .plus { font-size: 2rem; color: var(--muted); }
+.new-project-card p { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+.new-project-card:hover .plus, .new-project-card:hover p { color: var(--accent); }
+.page-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.6rem; }
+.page-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+</style>
+{% endblock %}
+
+{% block topbar_title %}Projects{% endblock %}
+
+{% block topbar_actions %}
+<div class="search-wrap"><input class="search-input" placeholder="Search projects..."></div>
+<button class="btn btn-primary btn-sm" onclick="openModal('newProjectModal')">+ New Project</button>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px" class="fade-up">
+  <div>
+    <div class="page-title">All Projects</div>
+    <div class="page-sub">{{ projects.count }} projects · {{ active_count }} active</div>
+  </div>
+</div>
+
+<div class="filter-bar fade-up">
+  <button class="filter-pill active" onclick="filterBy(this,'all')">All ({{ projects.count }})</button>
+  <button class="filter-pill" onclick="filterBy(this,'active')">Active</button>
+  <button class="filter-pill" onclick="filterBy(this,'at_risk')">At Risk</button>
+  <button class="filter-pill" onclick="filterBy(this,'done')">Completed</button>
+</div>
+
+<div class="grid-3 fade-up-2" id="projects-grid">
+  {% for project in projects %}
+  {% with color_class="c"|add:forloop.counter|stringformat:"s" %}
+  <div class="project-card {{ color_class }}" onclick="window.location='{% url 'project_detail' project.pk %}'" data-status="{{ project.status }}">
+    <div class="project-header">
+      <div class="project-icon" style="background:linear-gradient(135deg,{{ project.color1|default:'#7b61ff' }},{{ project.color2|default:'#a8ff3e' }})">
+        {{ project.emoji|default:"🗂" }}
+      </div>
+      <div>
+        <div class="project-title">{{ project.name }}</div>
+        <div class="project-desc">{{ project.description|truncatechars:60 }}</div>
+      </div>
+    </div>
+    <div class="project-stats">
+      <div class="pstat"><div class="pstat-val" style="color:var(--accent3)">{{ project.task_count }}</div><div class="pstat-label">Tasks</div></div>
+      <div class="pstat"><div class="pstat-val" style="color:var(--accent4)">{{ project.open_count }}</div><div class="pstat-label">Open</div></div>
+      <div class="pstat"><div class="pstat-val" style="color:var(--accent)">{{ project.done_count }}</div><div class="pstat-label">Done</div></div>
+    </div>
+    <div class="progress-bar" style="margin-bottom:12px">
+      <div class="progress-fill purple" style="width:{{ project.progress }}%"></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="member-stack">
+        {% for member in project.members.all|slice:":3" %}
+        <div class="member-avatar">{{ member.first_name|first|upper }}{{ member.last_name|first|upper }}</div>
+        {% endfor %}
+        {% if project.member_count > 3 %}<div class="more-members">+{{ project.member_count|add:"-3" }}</div>{% endif %}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+        {% if project.due_date %}<span style="font-size:0.75rem;color:var(--muted)">Due {{ project.due_date|date:"M d" }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endwith %}
+  {% endfor %}
+
+  <div class="new-project-card" onclick="openModal('newProjectModal')">
+    <div class="plus">＋</div>
+    <p>Create new project</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="newProjectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🗂 New Project</div>
+      <button class="modal-close" onclick="closeModal('newProjectModal')">✕</button>
+    </div>
+    <form method="POST" action="{% url 'create_project' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Project Name</label>
+        <input class="form-input" name="name" placeholder="something iconic..." required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" name="description" placeholder="what's the vibe?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Start Date</label>
+          <input class="form-input" type="date" name="start_date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input class="form-input" type="date" name="due_date">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('newProjectModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Launch Project 🚀</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterBy(btn, status) {
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.project-card').forEach(c => {
+    if (status === 'all' || c.dataset.status === status) c.style.display = '';
+    else c.style.display = 'none';
+  });
+}
+</script>
+{% endblock %}

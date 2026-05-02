@@ -1,0 +1,14 @@
+{
+  "builds": [
+    {
+      "src": "team_manager/wsgi.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "team_manager/wsgi.py"
+    }
+  ]
+}

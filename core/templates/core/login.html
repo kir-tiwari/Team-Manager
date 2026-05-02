@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>tasked.app — login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --card: #111118; --border: #1e1e2e; --accent: #a8ff3e;
+    --accent2: #ff6b9d; --accent3: #7b61ff; --text: #f0f0f5; --muted: #6b6b80; --error: #ff4466;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+  .bg-noise { position: fixed; inset: 0; pointer-events: none; z-index: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-repeat: repeat; background-size: 200px; }
+  .blob { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.18; pointer-events: none; animation: drift 12s ease-in-out infinite alternate; }
+  .blob1 { width: 400px; height: 400px; background: var(--accent3); top: -100px; left: -100px; }
+  .blob2 { width: 350px; height: 350px; background: var(--accent2); bottom: -80px; right: -80px; animation-delay: -4s; }
+  .blob3 { width: 280px; height: 280px; background: var(--accent); top: 40%; left: 30%; opacity: 0.08; animation-delay: -8s; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,30px) scale(1.1); } }
+  .container { position: relative; z-index: 10; width: 100%; max-width: 460px; padding: 20px; }
+  .logo { text-align: center; margin-bottom: 36px; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; animation: fadeDown 0.6s ease both; }
+  .logo span { color: var(--accent); }
+  .logo .badge { display: inline-block; font-size: 0.55rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); padding: 3px 10px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 36px; box-shadow: 0 0 60px rgba(168,255,62,0.04), 0 40px 80px rgba(0,0,0,0.5); animation: fadeUp 0.6s ease 0.1s both; }
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 14px; padding: 4px; margin-bottom: 32px; }
+  .tab { flex: 1; padding: 10px; border: none; border-radius: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; transition: all 0.25s ease; background: transparent; color: var(--muted); }
+  .tab.active { background: var(--accent); color: #0a0a0f; font-weight: 700; }
+  .form-group { margin-bottom: 20px; }
+  label { display: block; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; }
+  input { width: 100%; padding: 14px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(168,255,62,0.1); }
+  input::placeholder { color: var(--muted); }
+  .role-picker { display: flex; gap: 10px; }
+  .role-opt { flex: 1; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; text-align: center; cursor: pointer; transition: all 0.2s; font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+  .role-opt .icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .role-opt.selected { border-color: var(--accent); color: var(--accent); background: rgba(168,255,62,0.06); }
+  .btn-primary { width: 100%; padding: 15px; margin-top: 8px; background: var(--accent); color: #0a0a0f; border: none; border-radius: 14px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; letter-spacing: 0.3px; cursor: pointer; transition: all 0.2s; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(168,255,62,0.3); }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 24px 0; color: var(--muted); font-size: 0.8rem; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .social-btns { display: flex; gap: 10px; }
+  .btn-social { flex: 1; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-social:hover { border-color: var(--muted); background: rgba(255,255,255,0.04); }
+  .btn-social svg { width: 18px; height: 18px; }
+  .footer-text { text-align: center; margin-top: 20px; font-size: 0.82rem; color: var(--muted); }
+  .footer-text a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+  .error-msg { color: var(--error); font-size: 0.82rem; margin-top: 6px; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent2); background: rgba(255,107,157,0.1); border: 1px solid rgba(255,107,157,0.2); padding: 4px 10px; border-radius: 20px; margin-bottom: 20px; }
+  .tag::before { content: '●'; animation: blink 1.5s infinite; }
+  .strength-bar { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0%; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+</style>
+</head>
+<body>
+<div class="bg-noise"></div>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+
+<div class="container">
+  <div class="logo">tasked<span>.</span>app <span class="badge">beta</span></div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab {% if not show_signup %}active{% endif %}" onclick="switchTab('login')">Sign in</button>
+      <button class="tab {% if show_signup %}active{% endif %}" onclick="switchTab('signup')">Create account</button>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <div class="panel {% if not show_signup %}active{% endif %}" id="login">
+      <div class="tag">no cap, let's get moving</div>
+      <form method="POST" action="{% url 'login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="login">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" placeholder="your username" value="{{ login_username|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="••••••••••" required>
+          {% if login_error %}<div class="error-msg">{{ login_error }}</div>{% endif %}
+        </div>
+        <button type="submit" class="btn-primary">Log in →</button>
+      </form>
+      <div class="divider">or continue with</div>
+      <div class="social-btns">
+        <button class="btn-social">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Google
+        </button>
+        <button class="btn-social">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.17 6.839 9.49.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.167 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+          GitHub
+        </button>
+      </div>
+    </div>
+
+    <!-- SIGNUP PANEL -->
+    <div class="panel {% if show_signup %}active{% endif %}" id="signup">
+      <div class="tag">join the crew 🔥</div>
+      <form method="POST" action="{% url 'login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="signup">
+        <div class="form-group">
+          <label>Full name</label>
+          <input type="text" name="full_name" placeholder="Your name" value="{{ signup_name|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" placeholder="username" value="{{ signup_username|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" placeholder="you@example.com" value="{{ signup_email|default:'' }}" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password1" placeholder="make it slay" id="pw" oninput="checkStrength(this.value)" required>
+          <div class="strength-bar"><div class="strength-fill" id="sf"></div></div>
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" name="password2" placeholder="again..." required>
+          {% if signup_error %}<div class="error-msg">{{ signup_error }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Your role</label>
+          <div class="role-picker">
+            <div class="role-opt selected" onclick="selectRole(this,'admin')" id="role-admin">
+              <span class="icon">👑</span> Admin
+              <input type="radio" name="role" value="admin" style="display:none" checked>
+            </div>
+            <div class="role-opt" onclick="selectRole(this,'member')" id="role-member">
+              <span class="icon">🧑‍💻</span> Member
+              <input type="radio" name="role" value="member" style="display:none">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">Create account →</button>
+        <p class="footer-text">Already got an account? <a href="#" onclick="switchTab('login')">Sign in</a></p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='signup')));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(tab).classList.add('active');
+  }
+  function selectRole(el, val) {
+    document.querySelectorAll('.role-opt').forEach(r => r.classList.remove('selected'));
+    el.classList.add('selected');
+    el.querySelector('input[type=radio]').checked = true;
+  }
+  function checkStrength(pw) {
+    const sf = document.getElementById('sf');
+    let score = 0;
+    if (pw.length > 6) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    const w = [0, 25, 50, 75, 100][score];
+    const c = ['#ff4466','#ff9f43','#ffd32a','#a8ff3e'][score-1] || 'transparent';
+    sf.style.width = w + '%'; sf.style.background = c;
+  }
+</script>
+</body>
+</html>

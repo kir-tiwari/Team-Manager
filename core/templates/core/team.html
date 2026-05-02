@@ -1,0 +1,163 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}team{% endblock %}
+
+{% block extra_css %}
+<style>
+.member-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px; transition: all 0.2s; position: relative; overflow: hidden; }
+.member-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+.member-card-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+.member-ava { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; color: white; }
+.member-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 2px; }
+.member-email { font-size: 0.78rem; color: var(--muted); }
+.member-role-tag { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.member-stats { display: flex; gap: 14px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.ms { text-align: center; }
+.ms-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; }
+.ms-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.member-projects { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.proj-tag { font-size: 0.72rem; padding: 3px 10px; border-radius: 8px; background: var(--border); color: var(--text2); }
+.member-footer { display: flex; align-items: center; justify-content: space-between; }
+.online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); display: inline-block; margin-right: 4px; }
+.admin-panel { background: linear-gradient(135deg, rgba(123,97,255,0.08), rgba(168,255,62,0.08)); border: 1px solid rgba(123,97,255,0.2); border-radius: 18px; padding: 24px; margin-bottom: 24px; }
+.admin-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.invite-link-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
+.invite-link-text { flex: 1; color: var(--muted); font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-badge-select { appearance: none; background: var(--border); border: 1px solid var(--border2); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block topbar_title %}Team{% endblock %}
+
+{% block topbar_actions %}
+<div class="search-wrap"><input class="search-input" placeholder="Search members..."></div>
+<button class="btn btn-primary btn-sm" onclick="openModal('inviteModal')">+ Invite Member</button>
+{% endblock %}
+
+{% block content %}
+<!-- ADMIN PANEL -->
+<div class="admin-panel fade-up">
+  <div class="admin-title"><span>👑</span> Admin Controls</div>
+  <div style="font-size:0.82rem;color:var(--muted);margin-bottom:18px">Manage workspace members, roles, and access.</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-ghost btn-sm" onclick="openModal('inviteModal')">📨 Invite via Email</button>
+    <button class="btn btn-ghost btn-sm" onclick="copyInviteLink()">🔗 Copy Invite Link</button>
+    <button class="btn btn-ghost btn-sm">⚙️ Workspace Settings</button>
+  </div>
+  <div class="invite-link-box" style="margin-top:14px">
+    <div class="invite-link-text" id="invite-link">{{ request.scheme }}://{{ request.get_host }}/invite/workspace/</div>
+    <button class="btn btn-ghost btn-sm" onclick="copyInviteLink()">Copy</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="grid-4 fade-up-2" style="margin-bottom:24px">
+  <div class="card card-sm" style="text-align:center">
+    <div style="font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent3)">{{ total_members }}</div>
+    <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Total Members</div>
+  </div>
+  <div class="card card-sm" style="text-align:center">
+    <div style="font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent)">{{ admin_count }}</div>
+    <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Admins</div>
+  </div>
+  <div class="card card-sm" style="text-align:center">
+    <div style="font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent4)">{{ member_count }}</div>
+    <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Members</div>
+  </div>
+  <div class="card card-sm" style="text-align:center">
+    <div style="font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent2)">{{ pending_count }}</div>
+    <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px">Pending Invites</div>
+  </div>
+</div>
+
+<!-- MEMBER GRID -->
+<div class="grid-3 fade-up-3" id="member-grid">
+  {% for member in members %}
+  <div class="member-card">
+    <div class="member-card-header">
+      <div class="member-ava" style="background:linear-gradient(135deg,#7b61ff,#a8ff3e)">
+        {{ member.first_name|first|upper }}{{ member.last_name|first|upper }}
+      </div>
+      <div style="flex:1">
+        <div class="member-name">{{ member.get_full_name|default:member.username }} {% if member == request.user %}<span style="font-size:0.7rem;color:var(--muted)">(you)</span>{% endif %}</div>
+        <div class="member-email">{{ member.email }}</div>
+        <div class="member-role-tag">
+          {% if member == request.user %}
+          <span class="badge badge-{% if member.profile.role == 'admin' %}admin{% else %}member{% endif %}">
+            {% if member.profile.role == 'admin' %}👑 Admin{% else %}👤 Member{% endif %}
+          </span>
+          {% else %}
+          <form method="POST" action="{% url 'change_role' member.pk %}" style="display:inline">
+            {% csrf_token %}
+            <select class="role-badge-select" name="role" onchange="this.form.submit()">
+              <option value="admin" {% if member.profile.role == 'admin' %}selected{% endif %}>👑 Admin</option>
+              <option value="member" {% if member.profile.role != 'admin' %}selected{% endif %}>👤 Member</option>
+            </select>
+          </form>
+          {% endif %}
+          <span style="font-size:0.72rem;color:var(--muted)"><span class="online-dot"></span>Active</span>
+        </div>
+      </div>
+    </div>
+    <div class="member-stats">
+      <div class="ms"><div class="ms-val" style="color:var(--accent3)">{{ member.projects.count }}</div><div class="ms-label">Projects</div></div>
+      <div class="ms"><div class="ms-val" style="color:var(--accent4)">{{ member.assigned_tasks.filter_open|default:0 }}</div><div class="ms-label">Open</div></div>
+      <div class="ms"><div class="ms-val" style="color:var(--accent)">{{ member.assigned_tasks.filter_done|default:0 }}</div><div class="ms-label">Done</div></div>
+    </div>
+    <div class="member-projects">
+      {% for project in member.projects.all|slice:":3" %}
+      <span class="proj-tag">{{ project.emoji|default:"🗂" }} {{ project.name }}</span>
+      {% endfor %}
+    </div>
+    <div class="member-footer">
+      <span style="font-size:0.75rem;color:var(--muted)">Joined {{ member.date_joined|date:"M Y" }}</span>
+      {% if member != request.user %}
+      <form method="POST" action="{% url 'remove_workspace_member' member.pk %}" onsubmit="return confirm('Remove {{ member.get_full_name|default:member.username }} from workspace?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="inviteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📨 Invite to Workspace</div>
+      <button class="modal-close" onclick="closeModal('inviteModal')">✕</button>
+    </div>
+    <form method="POST" action="{% url 'invite_to_workspace' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" name="email" placeholder="bestie@example.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-select" name="role">
+          <option value="member">👤 Member</option>
+          <option value="admin">👑 Admin</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('inviteModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Send Invite 📨</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function copyInviteLink() {
+  navigator.clipboard?.writeText(document.getElementById('invite-link').textContent);
+  showToast('Invite link copied! 🔗', 'success');
+}
+</script>
+{% endblock %}

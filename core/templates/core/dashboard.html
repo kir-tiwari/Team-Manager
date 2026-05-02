@@ -1,0 +1,278 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; position: relative; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+.stat-card:hover { transform: translateY(-3px); border-color: var(--border2); }
+.stat-card .glow { position: absolute; width: 120px; height: 120px; border-radius: 50%; filter: blur(50px); opacity: 0.15; top: -20px; right: -20px; pointer-events: none; }
+.stat-card .sc-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.stat-card .sc-value { font-family: 'Syne', sans-serif; font-size: 2.4rem; font-weight: 800; line-height: 1; margin-bottom: 6px; }
+.stat-card .sc-sub { font-size: 0.8rem; color: var(--muted); }
+.stat-card .sc-icon { position: absolute; top: 20px; right: 20px; font-size: 1.6rem; opacity: 0.5; }
+.task-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; transition: background 0.15s; cursor: pointer; }
+.task-row:hover { background: rgba(255,255,255,0.03); }
+.task-row + .task-row { border-top: 1px solid var(--border); }
+.task-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; transition: all 0.15s; cursor: pointer; }
+.task-check.done { background: var(--accent); border-color: var(--accent); color: #0a0a0f; }
+.task-info { flex: 1; min-width: 0; }
+.task-name { font-size: 0.9rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-name.done { text-decoration: line-through; color: var(--muted); }
+.task-meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 0.75rem; color: var(--muted); }
+.task-project { font-size: 0.75rem; color: var(--muted); background: var(--border); padding: 2px 8px; border-radius: 6px; }
+.task-due.overdue { color: var(--error); }
+.activity-item { display: flex; gap: 12px; padding: 12px 0; }
+.activity-item + .activity-item { border-top: 1px solid var(--border); }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.activity-text { font-size: 0.85rem; color: var(--text2); line-height: 1.5; }
+.activity-text strong { color: var(--text); font-weight: 600; }
+.activity-time { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+.chart-bar-wrap { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+.chart-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.chart-bar-outer { width: 100%; background: var(--border); border-radius: 6px; position: relative; flex: 1; display: flex; align-items: flex-end; }
+.chart-bar-inner { width: 100%; border-radius: 6px; transition: height 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+.chart-label { font-size: 0.68rem; color: var(--muted); }
+.overdue-alert { background: rgba(255,68,102,0.08); border: 1px solid rgba(255,68,102,0.2); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.overdue-alert .alert-text { flex: 1; font-size: 0.85rem; color: var(--text2); }
+.overdue-alert .alert-text strong { color: var(--error); }
+.quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+.qa { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 12px; text-align: center; cursor: pointer; transition: all 0.2s; font-size: 0.8rem; font-weight: 600; color: var(--text2); }
+.qa:hover { border-color: var(--border2); transform: translateY(-2px); }
+.qa .qa-icon { font-size: 1.4rem; display: block; margin-bottom: 6px; }
+.greeting { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.7rem; margin-bottom: 4px; }
+.greeting span { color: var(--accent); }
+.greeting-sub { font-size: 0.9rem; color: var(--muted); margin-bottom: 24px; }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+</style>
+{% endblock %}
+
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+<div class="search-wrap"><input class="search-input" placeholder="Search tasks..."></div>
+<button class="btn btn-primary btn-sm" onclick="openModal('newTaskModal')">+ New Task</button>
+{% endblock %}
+
+{% block content %}
+<div class="greeting fade-up">gm, <span>{{ user.first_name|default:user.username }}</span> 👋</div>
+<div class="greeting-sub fade-up">You have {{ my_task_count }} tasks today · {{ overdue_count }} are overdue · you got this bestie</div>
+
+<!-- STAT CARDS -->
+<div class="grid-4 fade-up-2" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="glow" style="background:var(--accent3)"></div>
+    <div class="sc-icon">🗂</div>
+    <div class="sc-label">Total Projects</div>
+    <div class="sc-value" style="color:var(--accent3)">{{ total_projects }}</div>
+    <div class="sc-sub">{{ active_projects }} active this week</div>
+  </div>
+  <div class="stat-card">
+    <div class="glow" style="background:var(--accent4)"></div>
+    <div class="sc-icon">⏳</div>
+    <div class="sc-label">In Progress</div>
+    <div class="sc-value" style="color:var(--accent4)">{{ in_progress_count }}</div>
+    <div class="sc-sub">across all projects</div>
+  </div>
+  <div class="stat-card">
+    <div class="glow" style="background:var(--accent)"></div>
+    <div class="sc-icon">✅</div>
+    <div class="sc-label">Completed</div>
+    <div class="sc-value" style="color:var(--accent)">{{ completed_count }}</div>
+    <div class="sc-sub">total done</div>
+  </div>
+  <div class="stat-card">
+    <div class="glow" style="background:var(--error)"></div>
+    <div class="sc-icon">🚨</div>
+    <div class="sc-label">Overdue</div>
+    <div class="sc-value" style="color:var(--error)">{{ overdue_count }}</div>
+    <div class="sc-sub">not the vibe rn</div>
+  </div>
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="quick-actions fade-up-2">
+  <div class="qa" onclick="openModal('newTaskModal')"><span class="qa-icon">➕</span>New Task</div>
+   <a href="{% url 'projects' %}" class="qa" style="text-decoration:none">
+  <span class="qa-icon">🗂</span>Projects
+</a>
+  <a href="{% url 'team' %}" class="qa" style="text-decoration:none"><span class="qa-icon">👤</span>Invite Member</a>
+  <div class="qa"><span class="qa-icon">📊</span>Reports</div>
+</div>
+
+<!-- OVERDUE ALERTS -->
+{% if overdue_tasks %}
+<div class="fade-up-3" style="margin-bottom:24px">
+  {% for task in overdue_tasks %}
+  <div class="overdue-alert">
+    <div style="font-size:1.2rem">⚠️</div>
+    <div class="alert-text"><strong>{{ task.name }}</strong> was due {{ task.due_date }} · Assigned to {{ task.assignee.get_full_name|default:task.assignee.username }}</div>
+    <a href="{% url 'project_detail' task.project.pk %}" class="btn btn-ghost btn-sm">View →</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- TWO COLUMN -->
+<div class="grid-2 fade-up-3" style="margin-bottom:24px">
+  <!-- MY TASKS -->
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title">My Tasks</div>
+      <a href="#" class="btn btn-ghost btn-sm">See all</a>
+    </div>
+    <div id="task-list">
+      {% for task in my_tasks %}
+      <div class="task-row">
+        <form method="POST" action="{% url 'toggle_task' task.pk %}" style="display:contents">
+          {% csrf_token %}
+          <button type="submit" class="task-check {% if task.status == 'done' %}done{% endif %}" style="background:none;border:none;cursor:pointer">
+            {% if task.status == 'done' %}✓{% endif %}
+          </button>
+        </form>
+        <div class="task-info">
+          <div class="task-name {% if task.status == 'done' %}done{% endif %}">{{ task.name }}</div>
+          <div class="task-meta">
+            <span class="task-project">{{ task.project.name }}</span>
+            <span class="priority priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+            {% if task.due_date %}<span class="task-due {% if task.is_overdue %}overdue{% endif %}">Due: {{ task.due_date|date:"M d" }}</span>{% endif %}
+          </div>
+        </div>
+        <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+      </div>
+      {% empty %}
+      <div class="empty-state"><div class="empty-icon">✅</div><h3>All caught up!</h3><p>No tasks assigned to you yet.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ACTIVITY + CHART -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card card-sm">
+      <div class="section-header" style="margin-bottom:12px">
+        <div class="section-title" style="font-size:0.9rem">Tasks completed / week</div>
+      </div>
+      <div class="chart-bar-wrap" id="chart"></div>
+    </div>
+    <div class="card" style="flex:1">
+      <div class="section-header"><div class="section-title">Activity</div></div>
+      {% for log in activity_log %}
+      <div class="activity-item">
+        <div class="activity-dot" style="background:var(--accent)"></div>
+        <div>
+          <div class="activity-text"><strong>{{ log.user }}</strong> {{ log.action }}</div>
+          <div class="activity-time">{{ log.timestamp|timesince }} ago</div>
+        </div>
+      </div>
+      {% empty %}
+      <div style="color:var(--muted);font-size:0.85rem">No recent activity.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT SUMMARY -->
+<div class="fade-up-4">
+  <div class="section-header">
+    <div class="section-title">Project Overview</div>
+    <a href="{% url 'projects' %}" class="btn btn-ghost btn-sm">All Projects →</a>
+  </div>
+  <div class="grid-2">
+    {% for project in recent_projects %}
+    <div class="card" style="cursor:pointer" onclick="window.location='{% url 'project_detail' project.pk %}'">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,{{ project.color1|default:'#7b61ff' }},{{ project.color2|default:'#a8ff3e' }});flex-shrink:0"></div>
+        <div>
+          <div style="font-weight:600;font-size:0.9rem">{{ project.name }}</div>
+          <div style="font-size:0.75rem;color:var(--muted)">{{ project.member_count }} members · {{ project.task_count }} tasks</div>
+        </div>
+        <span class="badge badge-{{ project.status }}" style="margin-left:auto">{{ project.get_status_display }}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill purple" style="width:{{ project.progress }}%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:0.75rem;color:var(--muted)">
+        <span>{{ project.progress }}% done</span>
+        {% if project.due_date %}<span>Due {{ project.due_date|date:"M d" }}</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- NEW TASK MODAL -->
+<div class="modal-overlay" id="newTaskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✨ New Task</div>
+      <button class="modal-close" onclick="closeModal('newTaskModal')">✕</button>
+    </div>
+    <form method="POST" action="{% url 'create_task' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Task name</label>
+        <input class="form-input" name="name" placeholder="what needs to get done?" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Project</label>
+          <select class="form-select" name="project">
+            {% for project in all_projects %}
+            <option value="{{ project.pk }}">{{ project.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assignee</label>
+          <select class="form-select" name="assignee">
+            {% for member in team_members %}
+            <option value="{{ member.pk }}">{{ member.get_full_name|default:member.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select class="form-select" name="priority">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input class="form-input" type="date" name="due_date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-textarea" name="description" placeholder="add context, links, vibes..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('newTaskModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Task ✨</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const data = {{ weekly_data|safe }};
+  const days = ['M','T','W','T','F','S','S'];
+  const max = Math.max(...data) || 1;
+  const chart = document.getElementById('chart');
+  const colors = ['var(--accent3)','var(--accent2)','var(--accent4)','var(--accent)','var(--accent3)','var(--accent2)','var(--accent)'];
+  days.forEach((d,i) => {
+    const col = document.createElement('div');
+    col.className = 'chart-bar-col';
+    col.innerHTML = `<div class="chart-bar-outer"><div class="chart-bar-inner" style="height:0%;background:${colors[i]};border-radius:6px"></div></div><div class="chart-label">${d}</div>`;
+    chart.appendChild(col);
+    setTimeout(() => { col.querySelector('.chart-bar-inner').style.height = (data[i]/max*100) + '%'; }, 200 + i*80);
+  });
+</script>
+{% endblock %}

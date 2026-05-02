@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>tasked.app — {% block title %}dashboard{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>:root {
+  --bg: #0a0a0f;
+  --surface: #0f0f17;
+  --card: #111118;
+  --card2: #161622;
+  --border: #1e1e2e;
+  --border2: #252535;
+  --accent: #a8ff3e;
+  --accent-dim: rgba(168,255,62,0.12);
+  --accent2: #ff6b9d;
+  --accent2-dim: rgba(255,107,157,0.12);
+  --accent3: #7b61ff;
+  --accent3-dim: rgba(123,97,255,0.12);
+  --accent4: #ffcc00;
+  --text: #f0f0f5;
+  --text2: #c0c0cf;
+  --muted: #6b6b80;
+  --error: #ff4466;
+  --sidebar-w: 240px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ---- LAYOUT ---- */
+.app { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh;
+  z-index: 100; overflow-y: auto;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; letter-spacing: -0.5px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo span { color: var(--accent); }
+.sidebar-logo .v { font-size: 0.6rem; font-weight: 400; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; display: block; margin-top: 2px; }
+
+.nav-section { padding: 16px 12px 8px; }
+.nav-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding: 0 8px; margin-bottom: 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 10px;
+  border-radius: 10px; color: var(--text2); font-size: 0.88rem; font-weight: 500;
+  text-decoration: none; transition: all 0.18s; cursor: pointer; border: none; background: transparent; width: 100%;
+}
+.nav-item:hover { background: var(--border); color: var(--text); }
+.nav-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+.nav-item .icon { width: 20px; text-align: center; font-size: 1rem; }
+.nav-item .badge-count {
+  margin-left: auto; font-size: 0.7rem; font-weight: 700; padding: 2px 7px;
+  background: var(--accent2-dim); color: var(--accent2); border-radius: 10px;
+}
+
+.sidebar-user {
+  margin-top: auto; padding: 16px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.avatar {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent3), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 700; color: white; flex-shrink: 0; cursor: pointer;
+}
+.avatar.sm { width: 28px; height: 28px; font-size: 0.7rem; border-radius: 8px; }
+.avatar.lg { width: 42px; height: 42px; font-size: 1rem; border-radius: 12px; }
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 0.7rem; color: var(--muted); }
+
+/* MAIN CONTENT */
+.main { margin-left: var(--sidebar-w); flex: 1; }
+
+/* TOPBAR */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,10,15,0.85); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px; height: 60px;
+  display: flex; align-items: center; gap: 12px;
+}
+.topbar-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; flex: 1; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+/* CONTENT */
+.content { padding: 28px; }
+
+/* ---- COMPONENTS ---- */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; font-weight: 600;
+  cursor: pointer; transition: all 0.18s; border: none; text-decoration: none;
+}
+.btn-primary { background: var(--accent); color: #0a0a0f; }
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(168,255,62,0.25); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: var(--border); color: var(--text); }
+.btn-danger { background: rgba(255,68,102,0.12); color: var(--error); border: 1px solid rgba(255,68,102,0.2); }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+.btn-icon { padding: 8px; border-radius: 9px; }
+
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+}
+.card-sm { padding: 16px; border-radius: 12px; }
+
+/* STATUS BADGES */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 6px;
+}
+.badge-todo { background: rgba(107,107,128,0.2); color: var(--muted); }
+.badge-doing { background: rgba(255,204,0,0.15); color: var(--accent4); }
+.badge-done { background: rgba(168,255,62,0.15); color: var(--accent); }
+.badge-overdue { background: rgba(255,68,102,0.15); color: var(--error); }
+.badge-admin { background: var(--accent3-dim); color: var(--accent3); }
+.badge-member { background: rgba(107,107,128,0.15); color: var(--muted); }
+
+/* PRIORITY DOTS */
+.priority { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; }
+.priority::before { content: '●'; font-size: 0.5rem; }
+.priority-high { color: var(--error); }
+.priority-medium { color: var(--accent4); }
+.priority-low { color: var(--accent); }
+
+/* PROGRESS BAR */
+.progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.progress-fill.green { background: var(--accent); }
+.progress-fill.yellow { background: var(--accent4); }
+.progress-fill.pink { background: var(--accent2); }
+.progress-fill.purple { background: var(--accent3); }
+
+/* GRID */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card2); border: 1px solid var(--border2); border-radius: 20px;
+  padding: 28px; width: 100%; max-width: 500px;
+  animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.15rem; }
+.modal-close { background: var(--border); border: none; color: var(--muted); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+.modal-close:hover { color: var(--text); }
+
+@keyframes popIn { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* FORM */
+.form-group { margin-bottom: 18px; }
+.form-label { display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: 11px 14px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(168,255,62,0.08); }
+.form-input::placeholder, .form-textarea::placeholder { color: var(--muted); }
+.form-select { appearance: none; cursor: pointer; }
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.5; }
+.empty-state h3 { font-size: 1rem; color: var(--text2); margin-bottom: 6px; }
+.empty-state p { font-size: 0.85rem; }
+
+/* TOAST */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--card2); border: 1px solid var(--border2); border-radius: 12px;
+  padding: 12px 18px; font-size: 0.88rem; font-weight: 500;
+  display: flex; align-items: center; gap: 10px;
+  animation: slideIn 0.3s ease, fadeOutToast 0.4s ease 2.5s forwards;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.toast.success { border-left: 3px solid var(--accent); }
+.toast.error { border-left: 3px solid var(--error); }
+@keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes fadeOutToast { from { opacity: 1; } to { opacity: 0; transform: translateX(20px); } }
+
+/* SEARCH */
+.search-input {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 14px 8px 36px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+  outline: none; width: 220px; transition: all 0.2s;
+}
+.search-input:focus { border-color: var(--border2); width: 260px; }
+.search-wrap { position: relative; }
+.search-wrap::before { content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 0.8rem; pointer-events: none; }
+
+/* DIVIDER */
+.sep { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ANIMATIONS */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.fade-up { animation: fadeUp 0.4s ease both; }
+.fade-up-2 { animation: fadeUp 0.4s ease 0.1s both; }
+.fade-up-3 { animation: fadeUp 0.4s ease 0.2s both; }
+.fade-up-4 { animation: fadeUp 0.4s ease 0.3s both; }</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">tasked<span>.</span><span class="v">workspace</span></div>
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <span class="icon">⚡</span> Dashboard
+      </a>
+      <a href="{% url 'projects' %}" class="nav-item {% if request.resolver_match.url_name == 'projects' or request.resolver_match.url_name == 'project_detail' %}active{% endif %}">
+        <span class="icon">🗂</span> Projects
+      </a>
+      <a href="{% url 'team' %}" class="nav-item {% if request.resolver_match.url_name == 'team' %}active{% endif %}">
+        <span class="icon">👥</span> Team
+      </a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">My Work</div>
+      <a href="#" class="nav-item"><span class="icon">✅</span> My Tasks <span class="badge-count">{{ my_task_count|default:0 }}</span></a>
+      <a href="#" class="nav-item"><span class="icon">🔥</span> Overdue <span class="badge-count">{{ overdue_count|default:0 }}</span></a>
+      <a href="#" class="nav-item"><span class="icon">📅</span> Calendar</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Settings</div>
+      <a href="{% url 'logout' %}" class="nav-item"><span class="icon">🚪</span> Log out</a>
+    </div>
+    <div class="sidebar-user">
+      <div class="avatar" title="Profile">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+        <div class="user-role">{{ user_role|default:"Member" }}</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title">{% block topbar_title %}Dashboard{% endblock %}</div>
+      <div class="topbar-actions">
+        {% block topbar_actions %}
+        <div class="search-wrap"><input class="search-input" placeholder="Search tasks..."></div>
+        {% endblock %}
+        <div class="avatar sm">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</div>
+      </div>
+    </div>
+
+    <div class="content">
+      {% if messages %}
+        {% for message in messages %}
+        <div class="toast-inline {{ message.tags }}" style="background:var(--card);border:1px solid {% if message.tags == 'success' %}var(--accent){% else %}var(--error){% endif %};border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:0.88rem;">
+          {{ message }}
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+{% block modals %}{% endblock %}
+
+<script>
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type==='success'?'✅':'❌'}</span> ${msg}`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+document.querySelectorAll('.modal-overlay').forEach(m =>
+  m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); })
+);
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
